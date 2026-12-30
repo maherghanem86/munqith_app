@@ -20,22 +20,6 @@ class _AddDonorScreenState extends State<AddDonorScreen> {
   String _bloodType = 'O+';
   String _gender = 'male';
   DateTime? _lastDonationDate;
-
-  // أحياء دمشق مع إحداثيات GPS حقيقية لتسهيل التسجيل
-  static const Map<String, List<double>> _damascusNeighborhoods = {
-    'المزة': [33.5082, 36.2580],
-    'أبو رمانة': [33.5198, 36.2835],
-    'المالكي': [33.5210, 36.2750],
-    'المهاجرين': [33.5270, 36.2790],
-    'البرامكة': [33.5105, 36.2865],
-    'الميدان': [33.4975, 36.2980],
-    'كفرسوسة': [33.4990, 36.2695],
-    'ركن الدين': [33.5380, 36.2980],
-    'برزة': [33.5535, 36.3110],
-    'مشروع دمر': [33.5345, 36.2240],
-    'جرمانا': [33.4865, 36.3480],
-  };
-
   String _selectedNeighborhood = 'المزة';
 
   @override
@@ -60,7 +44,8 @@ class _AddDonorScreenState extends State<AddDonorScreen> {
 
   Future<void> _saveDonor() async {
     if (!_formKey.currentState!.validate()) return;
-    final coords = _damascusNeighborhoods[_selectedNeighborhood]!;
+    final coords =
+        BloodMatchingService.damascusNeighborhoods[_selectedNeighborhood]!;
     final donor = Donor(
       fullName: _nameController.text.trim(),
       bloodType: _bloodType,
@@ -81,7 +66,7 @@ class _AddDonorScreenState extends State<AddDonorScreen> {
   @override
   Widget build(BuildContext context) {
     final dateLabel = _lastDonationDate == null
-        ? 'لم أتبرع من قبل (مؤهل فوراً)'
+        ? 'لم يتبرع من قبل (مؤهل فوراً)'
         : DateFormat('yyyy-MM-dd').format(_lastDonationDate!);
 
     return Scaffold(
@@ -121,12 +106,7 @@ class _AddDonorScreenState extends State<AddDonorScreen> {
                     decoration:
                         const InputDecoration(labelText: 'الزمرة الدموية'),
                     items: BloodMatchingService.allBloodTypes
-                        .map(
-                          (b) => DropdownMenuItem(
-                            value: b,
-                            child: Text(b),
-                          ),
-                        )
+                        .map((b) => DropdownMenuItem(value: b, child: Text(b)))
                         .toList(),
                     onChanged: (v) {
                       if (v != null) setState(() => _bloodType = v);
@@ -156,10 +136,8 @@ class _AddDonorScreenState extends State<AddDonorScreen> {
                 labelText: 'المنطقة السكنية في دمشق',
                 prefixIcon: Icon(Icons.location_on_outlined),
               ),
-              items: _damascusNeighborhoods.keys
-                  .map(
-                    (n) => DropdownMenuItem(value: n, child: Text(n)),
-                  )
+              items: BloodMatchingService.damascusNeighborhoods.keys
+                  .map((n) => DropdownMenuItem(value: n, child: Text(n)))
                   .toList(),
               onChanged: (v) {
                 if (v != null) setState(() => _selectedNeighborhood = v);

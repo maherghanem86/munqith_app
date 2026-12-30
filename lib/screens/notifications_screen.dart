@@ -2,13 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../database/database_helper.dart';
 import '../models/app_notification.dart';
+import '../models/app_user.dart';
 import '../theme/app_theme.dart';
 import '../widgets/blood_type_badge.dart';
 
 class NotificationsScreen extends StatefulWidget {
+  final AppUser currentUser;
   final VoidCallback onDataChanged;
 
-  const NotificationsScreen({super.key, required this.onDataChanged});
+  const NotificationsScreen({
+    super.key,
+    required this.currentUser,
+    required this.onDataChanged,
+  });
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -25,7 +31,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _load() async {
-    final list = await DatabaseHelper.instance.getNotifications();
+    final donorFilter =
+        widget.currentUser.isAdmin ? null : widget.currentUser.donorId;
+    final list =
+        await DatabaseHelper.instance.getNotifications(donorId: donorFilter);
     if (!mounted) return;
     setState(() {
       _items = list;
@@ -34,7 +43,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _markAllRead() async {
-    await DatabaseHelper.instance.markAllNotificationsRead();
+    final donorFilter =
+        widget.currentUser.isAdmin ? null : widget.currentUser.donorId;
+    await DatabaseHelper.instance.markAllNotificationsRead(donorId: donorFilter);
     await _load();
     widget.onDataChanged();
   }
@@ -60,9 +71,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isAdmin = widget.currentUser.isAdmin;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('الإشعارات الفورية للحالات الحرجة'),
+        title: Text(
+          isAdmin ? 'سجل الإشعارات المرسلة' : 'إشعاراتي الفورية',
+        ),
         actions: [
           IconButton(
             tooltip: 'تحديد الكل كمقروء',
@@ -131,16 +146,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 ],
                               ),
                               const SizedBox(height: 8),
-                              Text(n.body, style: const TextStyle(fontSize: 13.5)),
+                              Text(n.body,
+                                  style: const TextStyle(fontSize: 13.5)),
                               const SizedBox(height: 10),
-                              if (isPending)
+                              if (isPending && !isAdmin)
                                 Row(
                                   children: [
                                     Expanded(
                                       child: FilledButton.icon(
-                                        onPressed: () => _respond(n, 'accepted'),
+                                        onPressed: () =>
+                                            _respond(n, 'accepted'),
                                         style: FilledButton.styleFrom(
-                                          backgroundColor: AppTheme.successGreen,
+                                          backgroundColor:
+                                              AppTheme.successGreen,
                                         ),
                                         icon: const Icon(Icons.check, size: 18),
                                         label: const Text('سأتبرع الآن'),
@@ -149,11 +167,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: OutlinedButton(
-                                        onPressed: () => _respond(n, 'declined'),
+                                        onPressed: () =>
+                                            _respond(n, 'declined'),
                                         child: const Text('أعتذر حالياً'),
                                       ),
                                     ),
                                   ],
+                                )
+                              else if (isPending && isAdmin)
+                                const Text(
+                                  '⏳ بانتظار استجابة المتبرع',
+                                  style: TextStyle(
+                                    color: AppTheme.warningAmber,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 )
                               else
                                 Text(

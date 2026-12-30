@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../database/database_helper.dart';
+import '../models/app_user.dart';
 import '../models/blood_request.dart';
 import '../models/donor.dart';
 import '../models/hospital.dart';
@@ -10,9 +11,16 @@ import '../widgets/blood_type_badge.dart';
 import 'create_request_screen.dart';
 
 class HomeScreen extends StatefulWidget {
+  final AppUser currentUser;
   final VoidCallback onDataChanged;
+  final VoidCallback onLogout;
 
-  const HomeScreen({super.key, required this.onDataChanged});
+  const HomeScreen({
+    super.key,
+    required this.currentUser,
+    required this.onDataChanged,
+    required this.onLogout,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -55,6 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showMatchedDonorsSheet(BloodRequest req) {
+    final isAdmin = widget.currentUser.isAdmin;
     final hospital = Hospital(
       id: req.hospitalId,
       name: req.hospitalName ?? 'مشفى',
@@ -115,7 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-              if (req.status == 'open')
+              if (isAdmin && req.status == 'open')
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
@@ -128,7 +137,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     },
                     icon: const Icon(Icons.check_circle,
                         color: AppTheme.successGreen),
-                    label: const Text('تأكيد تأمين الوحدات وإغلاق الطلب'),
+                    label: const Text('تأكيد تأمين الوحدات وإغلاق الطلب (صلاحية الإدارة)'),
+                  ),
+                )
+              else if (!isAdmin)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.softRose,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    'رقم التواصل مع الحالة: ${req.contactPhone} • توثيق التبرع وإغلاق الطلب يتم عبر حساب المشفى/الأدمن.',
+                    style: const TextStyle(fontSize: 12, color: AppTheme.darkRed),
                   ),
                 ),
               const Divider(height: 20),
@@ -163,35 +185,42 @@ class _HomeScreenState extends State<HomeScreen> {
                                 '${m.donor.neighborhood} • يبعد ${m.distanceKm} كم\nهاتف: ${m.donor.phone}',
                               ),
                               isThreeLine: true,
-                              trailing: FilledButton(
-                                onPressed: () async {
-                                  await DatabaseHelper.instance.recordDonation(
-                                    donorId: m.donor.id!,
-                                    hospitalId: req.hospitalId,
-                                    requestId: req.id,
-                                    notes:
-                                        'تبرع لحالة ${req.patientName} في ${req.hospitalName}',
-                                  );
-                                  if (ctx.mounted) {
-                                    Navigator.of(ctx).pop();
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'تم توثيق تبرع ${m.donor.fullName} وتحديث عدّاد الأهلية تلقائياً',
-                                        ),
+                              trailing: isAdmin
+                                  ? FilledButton(
+                                      onPressed: () async {
+                                        await DatabaseHelper.instance
+                                            .recordDonation(
+                                          donorId: m.donor.id!,
+                                          hospitalId: req.hospitalId,
+                                          requestId: req.id,
+                                          notes:
+                                              'تبرع لحالة ${req.patientName} في ${req.hospitalName}',
+                                        );
+                                        if (ctx.mounted) {
+                                          Navigator.of(ctx).pop();
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                'تم توثيق تبرع ${m.donor.fullName} وتحديث عدّاد الأهلية تلقائياً',
+                                              ),
+                                            ),
+                                          );
+                                        }
+                                        await _loadData();
+                                        widget.onDataChanged();
+                                      },
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: AppTheme.successGreen,
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10),
                                       ),
-                                    );
-                                  }
-                                  await _loadData();
-                                  widget.onDataChanged();
-                                },
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: AppTheme.successGreen,
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10),
-                                ),
-                                child: const Text('توثيق تبرع'),
-                              ),
+                                      child: const Text('توثيق تبرع'),
+                                    )
+                                  : const Chip(
+                                      label: Text('مؤهل',
+                                          style: TextStyle(fontSize: 11)),
+                                    ),
                             ),
                           );
                         },
@@ -217,6 +246,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isAdmin = widget.currentUser.isAdmin;
     final filtered = _requests.where((r) {
       if (_filterUrgency == 'all') return true;
       return r.urgency == _filterUrgency;
@@ -224,12 +254,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('مُنقذ • التبرع بالدم والطوارئ'),
+        title: Text(isAdmin ? 'مُنقذ • لوحة الإدارة والمشفى' : 'مُنقذ • الطوارئ'),
         actions: [
           IconButton(
             tooltip: 'تحديث البيانات',
             onPressed: _loadData,
             icon: const Icon(Icons.refresh),
+          ),
+          IconButton(
+            tooltip: 'تسجيل الخروج',
+            onPressed: widget.onLogout,
+            icon: const Icon(Icons.logout),
           ),
         ],
       ),
@@ -240,7 +275,6 @@ class _HomeScreenState extends State<HomeScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(14),
                 children: [
-                  // بطاقة ترحيبية وإحصائيات سريعة
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
@@ -254,18 +288,43 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'شبكة الإنقاذ السريع - دمشق',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'مرحباً، ${widget.currentUser.fullName}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0x33FFFFFF),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                isAdmin ? 'حساب أدمن / مشفى' : 'حساب متبرع',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 4),
                         const Text(
-                          'ربط فوري بين المتبرعين المؤهلين والمشافي حسب الزمرة والموقع الجغرافي',
-                          style: TextStyle(color: Color(0xE6FFFFFF), fontSize: 13),
+                          'شبكة الإنقاذ السريع للتبرع بالدم في مدينة دمشق',
+                          style:
+                              TextStyle(color: Color(0xE6FFFFFF), fontSize: 13),
                         ),
                         const SizedBox(height: 14),
                         Row(
@@ -290,7 +349,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  // فلاتر درجة الاستعجال
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
@@ -348,7 +406,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       return Card(
                         margin: const EdgeInsets.only(bottom: 10),
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(12),
                           onTap: () => _showMatchedDonorsSheet(req),
                           child: Padding(
                             padding: const EdgeInsets.all(14),
@@ -445,9 +503,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                               ),
                                             ),
                                           ),
-                                          const Text(
-                                            'عرض المطابقين ←',
-                                            style: TextStyle(
+                                          Text(
+                                            isAdmin
+                                                ? 'إدارة وتوثيق ←'
+                                                : 'عرض المطابقين ←',
+                                            style: const TextStyle(
                                               fontSize: 12,
                                               color: AppTheme.primaryRed,
                                               fontWeight: FontWeight.bold,

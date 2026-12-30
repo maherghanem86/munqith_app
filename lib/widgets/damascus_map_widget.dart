@@ -4,8 +4,6 @@ import '../models/hospital.dart';
 import '../services/blood_matching_service.dart';
 import '../theme/app_theme.dart';
 
-/// خريطة تفاعلية محلية لمدينة دمشق (تعمل بدون إنترنت أو مفاتيح API)
-/// تعرض مواقع المشافي والمتبرعين ونطاق التغطية الجغرافية
 class DamascusMapWidget extends StatelessWidget {
   final List<Hospital> hospitals;
   final List<Donor> donors;
@@ -93,7 +91,6 @@ class _DamascusMapPainter extends CustomPainter {
   final List<Donor> donors;
   final Hospital? selectedHospital;
 
-  // حدود جغرافية تقريبية لدمشق الكبرى
   static const double minLat = 33.478;
   static const double maxLat = 33.565;
   static const double minLng = 36.215;
@@ -114,7 +111,6 @@ class _DamascusMapPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // شبكة خطوط خلفية للخريطة
     final gridPaint = Paint()
       ..color = const Color(0xFFE2E8F0)
       ..strokeWidth = 1;
@@ -128,7 +124,6 @@ class _DamascusMapPainter extends CustomPainter {
       canvas.drawLine(Offset(0, dy), Offset(size.width, dy), gridPaint);
     }
 
-    // رسم دوائر نطاق البحث حول المشفى المحدد (5 كم و 10 كم)
     if (selectedHospital != null) {
       final center = _project(
         selectedHospital!.latitude,
@@ -146,7 +141,6 @@ class _DamascusMapPainter extends CustomPainter {
       canvas.drawCircle(center, size.width * 0.13, ringStroke);
     }
 
-    // رسم المتبرعين
     for (final donor in donors) {
       final pos = _project(donor.latitude, donor.longitude, size);
       final eligible = BloodMatchingService.calculateEligibility(
@@ -169,17 +163,12 @@ class _DamascusMapPainter extends CustomPainter {
       );
     }
 
-    // رسم المشافي
     for (final h in hospitals) {
       final pos = _project(h.latitude, h.longitude, size);
       final isSelected = selectedHospital?.id == h.id;
       final radius = isSelected ? 9.5 : 7.0;
 
-      canvas.drawCircle(
-        pos,
-        radius,
-        Paint()..color = AppTheme.primaryRed,
-      );
+      canvas.drawCircle(pos, radius, Paint()..color = AppTheme.primaryRed);
       canvas.drawCircle(
         pos,
         radius,
@@ -189,7 +178,6 @@ class _DamascusMapPainter extends CustomPainter {
           ..strokeWidth = 2,
       );
 
-      // إشارة الصليب الطبي داخل نقطة المشفى
       final crossPaint = Paint()
         ..color = Colors.white
         ..strokeWidth = 1.8;

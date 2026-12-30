@@ -25,15 +25,4 @@ class DonationRecord {
       'notes': notes,
     };
   }
-
-  factory DonationRecord.fromMap(Map<String, dynamic> map) {
-    return DonationRecord(
-      id: map['id'] as int?,
-      donorId: map['donor_id'] as int,
-      hospitalId: map['hospital_id'] as int,
-      requestId: map['request_id'] as int?,
-      donationDate: DateTime.parse(map['donation_date'] as String),
-      notes: map['notes'] as String? ?? '',
-    );
-  }
 }

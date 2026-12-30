@@ -2,6 +2,7 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../models/app_notification.dart';
+import '../models/app_user.dart';
 import '../models/blood_request.dart';
 import '../models/donation_record.dart';
 import '../models/donor.dart';
@@ -22,7 +23,7 @@ class DatabaseHelper {
 
   Future<Database> _initDatabase() async {
     final dbPath = await getDatabasesPath();
-    final path = join(dbPath, 'munqith_damascus.db');
+    final path = join(dbPath, 'munqith_damascus_v2.db');
     return openDatabase(
       path,
       version: 1,
@@ -55,6 +56,18 @@ class DatabaseHelper {
         last_donation_date TEXT,
         is_available INTEGER NOT NULL DEFAULT 1,
         total_donations INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT NOT NULL UNIQUE,
+        password TEXT NOT NULL,
+        full_name TEXT NOT NULL,
+        role TEXT NOT NULL,
+        donor_id INTEGER,
+        FOREIGN KEY (donor_id) REFERENCES donors(id) ON DELETE SET NULL
       )
     ''');
 
@@ -107,7 +120,7 @@ class DatabaseHelper {
     await _seedDamascusData(db);
   }
 
-  /// بيانات تجريبية واقعية لمدينة دمشق (مشافي، متبرعون، طلبات طارئة، إشعارات)
+  /// بيانات تجريبية واقعية لمدينة دمشق بالأسماء الرسمية المحدّثة
   Future<void> _seedDamascusData(Database db) async {
     final now = DateTime.now();
 
@@ -205,7 +218,7 @@ class DatabaseHelper {
         neighborhood: 'الميدان',
         latitude: 33.4975,
         longitude: 36.2980,
-        lastDonationDate: now.subtract(const Duration(days: 35)), // في فترة الانتظار
+        lastDonationDate: now.subtract(const Duration(days: 35)),
         totalDonations: 6,
       ),
       Donor(
@@ -216,7 +229,7 @@ class DatabaseHelper {
         neighborhood: 'المالكي',
         latitude: 33.5210,
         longitude: 36.2750,
-        lastDonationDate: null, // لم تتبرع من قبل - مؤهلة
+        lastDonationDate: null,
         totalDonations: 0,
       ),
       Donor(
@@ -238,7 +251,7 @@ class DatabaseHelper {
         neighborhood: 'المهاجرين',
         latitude: 33.5270,
         longitude: 36.2790,
-        lastDonationDate: now.subtract(const Duration(days: 60)), // في فترة الانتظار (أنثى 120)
+        lastDonationDate: now.subtract(const Duration(days: 60)),
         totalDonations: 1,
       ),
       Donor(
@@ -291,13 +304,35 @@ class DatabaseHelper {
       await db.insert('donors', d.toMap()..remove('id'));
     }
 
-    // طلبات دم أولية في مشافي دمشق
+    // حسابات تسجيل الدخول الافتراضية (أدمن + مستخدمان عاديان)
+    await db.insert('users', {
+      'username': 'admin',
+      'password': '123456',
+      'full_name': 'إدارة بنك الدم - دمشق',
+      'role': 'admin',
+      'donor_id': null,
+    });
+    await db.insert('users', {
+      'username': 'ahmad',
+      'password': '123456',
+      'full_name': 'أحمد العلي',
+      'role': 'user',
+      'donor_id': 1,
+    });
+    await db.insert('users', {
+      'username': 'sara',
+      'password': '123456',
+      'full_name': 'سارة الخوري',
+      'role': 'user',
+      'donor_id': 2,
+    });
+
     final req1Id = await db.insert('blood_requests', {
       'patient_name': 'خالد عبد الرحمن',
       'blood_type': 'O-',
       'units_needed': 2,
       'urgency': 'critical',
-      'hospital_id': 1, // مشفى المواساة الجامعي
+      'hospital_id': 1,
       'contact_phone': '0933-900100',
       'notes': 'حالة إسعافية - قسم الجراحة العامة، مطلوب وحدتان بشكل فوري',
       'status': 'open',
@@ -309,7 +344,7 @@ class DatabaseHelper {
       'blood_type': 'A+',
       'units_needed': 1,
       'urgency': 'urgent',
-      'hospital_id': 4, // مشفى الأطفال الجامعي
+      'hospital_id': 4,
       'contact_phone': '0944-800200',
       'notes': 'حاجة عاجلة لوحدة دم طازج في مشفى الأطفال بالمزة',
       'status': 'open',
@@ -321,16 +356,15 @@ class DatabaseHelper {
       'blood_type': 'B+',
       'units_needed': 2,
       'urgency': 'normal',
-      'hospital_id': 5, // مشفى ابن النفيس
+      'hospital_id': 5,
       'contact_phone': '0955-700300',
       'notes': 'عمل جراحي مبرمج صباح الغد في مشفى ابن النفيس',
       'status': 'open',
       'created_at': now.subtract(const Duration(hours: 5)).toIso8601String(),
     });
 
-    // إشعارات أولية مرتبطة بالحالات الحرجة
     await db.insert('notifications', {
-      'donor_id': 1, // أحمد العلي (O-)
+      'donor_id': 1,
       'request_id': req1Id,
       'title': 'نداء استغاثة حرج - زمرة O-',
       'body':
@@ -342,7 +376,7 @@ class DatabaseHelper {
     });
 
     await db.insert('notifications', {
-      'donor_id': 7, // كريم الدباس (O-)
+      'donor_id': 7,
       'request_id': req1Id,
       'title': 'نداء استغاثة حرج - زمرة O-',
       'body':
@@ -354,7 +388,7 @@ class DatabaseHelper {
     });
 
     await db.insert('notifications', {
-      'donor_id': 2, // سارة الخوري (A+)
+      'donor_id': 2,
       'request_id': req2Id,
       'title': 'طلب تبرع عاجل - زمرة A+',
       'body':
@@ -364,6 +398,54 @@ class DatabaseHelper {
       'response_status': 'pending',
       'created_at': now.subtract(const Duration(hours: 2)).toIso8601String(),
     });
+  }
+
+  // ===================== AUTH / USERS =====================
+  Future<AppUser?> authenticate(String username, String password) async {
+    final db = await database;
+    final maps = await db.query(
+      'users',
+      where: 'LOWER(username) = ? AND password = ?',
+      whereArgs: [username.trim().toLowerCase(), password.trim()],
+    );
+    if (maps.isEmpty) return null;
+    return AppUser.fromMap(maps.first);
+  }
+
+  Future<AppUser?> registerDonorUser({
+    required String username,
+    required String password,
+    required Donor donor,
+  }) async {
+    final db = await database;
+    final existing = await db.query(
+      'users',
+      where: 'LOWER(username) = ?',
+      whereArgs: [username.trim().toLowerCase()],
+    );
+    if (existing.isNotEmpty) return null;
+
+    int userId = 0;
+    int donorId = 0;
+    await db.transaction((txn) async {
+      donorId = await txn.insert('donors', donor.toMap()..remove('id'));
+      userId = await txn.insert('users', {
+        'username': username.trim().toLowerCase(),
+        'password': password.trim(),
+        'full_name': donor.fullName,
+        'role': 'user',
+        'donor_id': donorId,
+      });
+    });
+
+    return AppUser(
+      id: userId,
+      username: username.trim().toLowerCase(),
+      password: password.trim(),
+      fullName: donor.fullName,
+      role: 'user',
+      donorId: donorId,
+    );
   }
 
   // ===================== HOSPITALS =====================
@@ -378,6 +460,11 @@ class DatabaseHelper {
     final maps = await db.query('hospitals', where: 'id = ?', whereArgs: [id]);
     if (maps.isEmpty) return null;
     return Hospital.fromMap(maps.first);
+  }
+
+  Future<int> insertHospital(Hospital hospital) async {
+    final db = await database;
+    return db.insert('hospitals', hospital.toMap()..remove('id'));
   }
 
   // ===================== DONORS =====================
@@ -402,7 +489,6 @@ class DatabaseHelper {
     );
   }
 
-  /// توثيق تبرع جديد وتحديث تاريخ آخر تبرع لحساب فترة الانتظار تلقائياً
   Future<void> recordDonation({
     required int donorId,
     required int hospitalId,
@@ -454,7 +540,6 @@ class DatabaseHelper {
     return maps.map(BloodRequest.fromMap).toList();
   }
 
-  /// إنشاء طلب تبرع جديد وإرسال إشعارات فورية للمتبرعين المطابقين والمؤهلين
   Future<List<MatchedDonor>> createBloodRequestAndNotify({
     required BloodRequest request,
     double radiusKm = 15.0,
@@ -510,30 +595,49 @@ class DatabaseHelper {
   }
 
   // ===================== NOTIFICATIONS =====================
-  Future<List<AppNotification>> getNotifications() async {
+  Future<List<AppNotification>> getNotifications({int? donorId}) async {
     final db = await database;
+    final where = donorId != null ? 'WHERE n.donor_id = ?' : '';
+    final args = donorId != null ? [donorId] : <Object?>[];
     final maps = await db.rawQuery('''
       SELECT n.*,
              d.full_name AS donor_name,
              d.blood_type AS donor_blood_type
       FROM notifications n
       INNER JOIN donors d ON n.donor_id = d.id
+      $where
       ORDER BY n.created_at DESC
-    ''');
+    ''', args);
     return maps.map(AppNotification.fromMap).toList();
   }
 
-  Future<int> getUnreadNotificationCount() async {
+  Future<int> getUnreadNotificationCount({int? donorId}) async {
     final db = await database;
+    if (donorId != null) {
+      final result = await db.rawQuery(
+        'SELECT COUNT(*) AS cnt FROM notifications WHERE is_read = 0 AND donor_id = ?',
+        [donorId],
+      );
+      return Sqflite.firstIntValue(result) ?? 0;
+    }
     final result = await db.rawQuery(
       'SELECT COUNT(*) AS cnt FROM notifications WHERE is_read = 0',
     );
     return Sqflite.firstIntValue(result) ?? 0;
   }
 
-  Future<void> markAllNotificationsRead() async {
+  Future<void> markAllNotificationsRead({int? donorId}) async {
     final db = await database;
-    await db.update('notifications', {'is_read': 1});
+    if (donorId != null) {
+      await db.update(
+        'notifications',
+        {'is_read': 1},
+        where: 'donor_id = ?',
+        whereArgs: [donorId],
+      );
+    } else {
+      await db.update('notifications', {'is_read': 1});
+    }
   }
 
   Future<void> respondToNotification({

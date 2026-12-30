@@ -115,7 +115,6 @@ class _EligibilityCalculatorScreenState
             ),
           ),
           const SizedBox(height: 14),
-          // بطاقة النتيجة
           Card(
             child: Padding(
               padding: const EdgeInsets.all(20),

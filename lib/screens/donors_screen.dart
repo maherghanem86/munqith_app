@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../database/database_helper.dart';
+import '../models/app_user.dart';
 import '../models/donor.dart';
 import '../models/hospital.dart';
 import '../services/blood_matching_service.dart';
@@ -9,9 +10,14 @@ import '../widgets/blood_type_badge.dart';
 import 'add_donor_screen.dart';
 
 class DonorsScreen extends StatefulWidget {
+  final AppUser currentUser;
   final VoidCallback onDataChanged;
 
-  const DonorsScreen({super.key, required this.onDataChanged});
+  const DonorsScreen({
+    super.key,
+    required this.currentUser,
+    required this.onDataChanged,
+  });
 
   @override
   State<DonorsScreen> createState() => _DonorsScreenState();
@@ -59,7 +65,7 @@ class _DonorsScreenState extends State<DonorsScreen> {
     await DatabaseHelper.instance.recordDonation(
       donorId: donor.id!,
       hospitalId: _referenceHospital!.id!,
-      notes: 'تبرع موثّق عبر سجل المتبرعين في ${_referenceHospital!.name}',
+      notes: 'تبرع موثّق عبر لوحة الإدارة في ${_referenceHospital!.name}',
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -75,6 +81,7 @@ class _DonorsScreenState extends State<DonorsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isAdmin = widget.currentUser.isAdmin;
     final filteredDonors = _donors.where((d) {
       if (_selectedBloodType != 'الكل') {
         if (_useMedicalCompatibility) {
@@ -117,7 +124,11 @@ class _DonorsScreenState extends State<DonorsScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('سجل المتبرعين والبحث الجغرافي')),
+      appBar: AppBar(
+        title: Text(
+          isAdmin ? 'إدارة سجل المتبرعين' : 'البحث الجغرافي عن متبرعين',
+        ),
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Column(
@@ -203,6 +214,7 @@ class _DonorsScreenState extends State<DonorsScreen> {
                     itemCount: filteredDonors.length,
                     itemBuilder: (_, idx) {
                       final donor = filteredDonors[idx];
+                      final isMe = widget.currentUser.donorId == donor.id;
                       final elig = BloodMatchingService.calculateEligibility(
                         lastDonationDate: donor.lastDonationDate,
                         gender: donor.gender,
@@ -217,6 +229,7 @@ class _DonorsScreenState extends State<DonorsScreen> {
                             );
 
                       return Card(
+                        color: isMe ? AppTheme.softRose : Colors.white,
                         margin: const EdgeInsets.only(bottom: 10),
                         child: Padding(
                           padding: const EdgeInsets.all(12),
@@ -233,7 +246,9 @@ class _DonorsScreenState extends State<DonorsScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      donor.fullName,
+                                      isMe
+                                          ? '${donor.fullName} (حسابي)'
+                                          : donor.fullName,
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 15,
@@ -268,9 +283,9 @@ class _DonorsScreenState extends State<DonorsScreen> {
                                   ],
                                 ),
                               ),
-                              if (elig.isEligible)
+                              if (isAdmin && elig.isEligible)
                                 IconButton(
-                                  tooltip: 'توثيق تبرع جديد',
+                                  tooltip: 'توثيق تبرع جديد (صلاحية الإدارة)',
                                   onPressed: () => _recordQuickDonation(donor),
                                   icon: const Icon(
                                     Icons.volunteer_activism,
@@ -286,11 +301,13 @@ class _DonorsScreenState extends State<DonorsScreen> {
                 ),
               ],
             ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openAddDonor,
-        icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('متبرع جديد'),
-      ),
+      floatingActionButton: isAdmin
+          ? FloatingActionButton.extended(
+              onPressed: _openAddDonor,
+              icon: const Icon(Icons.person_add_alt_1),
+              label: const Text('متبرع جديد'),
+            )
+          : null,
     );
   }
 }

@@ -1,6 +1,7 @@
 -- =========================================================================
 -- قاعدة بيانات تطبيق "مُنقذ" للتبرع بالدم والحالات الطارئة (SQLite)
 -- Damascus, Syria - Technical Engineering Institute Graduation Project
+-- يدعم نظام الصلاحيات (admin / user)
 -- =========================================================================
 
 CREATE TABLE IF NOT EXISTS hospitals (
@@ -24,6 +25,16 @@ CREATE TABLE IF NOT EXISTS donors (
     last_donation_date TEXT,          -- ISO-8601 (YYYY-MM-DD) or NULL if never donated
     is_available INTEGER NOT NULL DEFAULT 1,
     total_donations INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE,
+    password TEXT NOT NULL,
+    full_name TEXT NOT NULL,
+    role TEXT NOT NULL,               -- 'admin' | 'user'
+    donor_id INTEGER,
+    FOREIGN KEY (donor_id) REFERENCES donors(id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS blood_requests (

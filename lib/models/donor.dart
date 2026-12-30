@@ -58,32 +58,4 @@ class Donor {
       totalDonations: map['total_donations'] as int? ?? 0,
     );
   }
-
-  Donor copyWith({
-    int? id,
-    String? fullName,
-    String? bloodType,
-    String? gender,
-    String? phone,
-    String? neighborhood,
-    double? latitude,
-    double? longitude,
-    DateTime? lastDonationDate,
-    bool? isAvailable,
-    int? totalDonations,
-  }) {
-    return Donor(
-      id: id ?? this.id,
-      fullName: fullName ?? this.fullName,
-      bloodType: bloodType ?? this.bloodType,
-      gender: gender ?? this.gender,
-      phone: phone ?? this.phone,
-      neighborhood: neighborhood ?? this.neighborhood,
-      latitude: latitude ?? this.latitude,
-      longitude: longitude ?? this.longitude,
-      lastDonationDate: lastDonationDate ?? this.lastDonationDate,
-      isAvailable: isAvailable ?? this.isAvailable,
-      totalDonations: totalDonations ?? this.totalDonations,
-    );
-  }
 }

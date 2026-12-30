@@ -26,7 +26,7 @@ class AppTheme {
         elevation: 0,
         centerTitle: true,
         titleTextStyle: TextStyle(
-          fontSize: 19,
+          fontSize: 18,
           fontWeight: FontWeight.bold,
           color: Colors.white,
         ),

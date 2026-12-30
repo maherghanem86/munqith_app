@@ -31,8 +31,8 @@ void main() {
 
     test('حساب المسافة الجغرافية بين مشفى المواساة ومشفى المجتهد بدمشق', () {
       final dist = BloodMatchingService.calculateDistanceKm(
-        33.5138, 36.2633, // المواساة
-        33.5015, 36.2921, // المجتهد
+        33.5138, 36.2633,
+        33.5015, 36.2921,
       );
       expect(dist, greaterThan(2.5));
       expect(dist, lessThan(3.5));

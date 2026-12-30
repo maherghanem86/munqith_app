@@ -61,7 +61,21 @@ class BloodMatchingService {
     'AB+': ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'],
   };
 
-  /// التحقق مما إذا كانت زمرة المتبرع صالحة للمريض المستقبِل
+  /// أحياء دمشق مع إحداثيات GPS حقيقية
+  static const Map<String, List<double>> damascusNeighborhoods = {
+    'المزة': [33.5082, 36.2580],
+    'أبو رمانة': [33.5198, 36.2835],
+    'المالكي': [33.5210, 36.2750],
+    'المهاجرين': [33.5270, 36.2790],
+    'البرامكة': [33.5105, 36.2865],
+    'الميدان': [33.4975, 36.2980],
+    'كفرسوسة': [33.4990, 36.2695],
+    'ركن الدين': [33.5380, 36.2980],
+    'برزة': [33.5535, 36.3110],
+    'مشروع دمر': [33.5345, 36.2240],
+    'جرمانا': [33.4865, 36.3480],
+  };
+
   static bool isBloodCompatible({
     required String donorBloodType,
     required String recipientBloodType,
@@ -70,7 +84,6 @@ class BloodMatchingService {
     return allowed.contains(donorBloodType);
   }
 
-  /// إرجاع قائمة الزمر التي يمكنها التبرع للمريض
   static List<String> getCompatibleDonorTypes(String recipientBloodType) {
     return compatibleDonorsForRecipient[recipientBloodType] ?? [recipientBloodType];
   }
@@ -143,7 +156,6 @@ class BloodMatchingService {
     );
   }
 
-  /// مطابقة المتبرعين المؤهلين حسب الزمرة والموقع الجغرافي مع توسيع النطاق تدريجياً
   static List<MatchedDonor> findMatchingDonors({
     required List<Donor> allDonors,
     required Hospital hospital,
@@ -189,7 +201,6 @@ class BloodMatchingService {
       }
     }
 
-    // الترتيب: التطابق الحرفي للزمرة أولاً، ثم الأقرب جغرافياً
     results.sort((a, b) {
       final bool aExact = a.donor.bloodType == recipientBloodType;
       final bool bExact = b.donor.bloodType == recipientBloodType;
@@ -200,7 +211,6 @@ class BloodMatchingService {
     return results;
   }
 
-  /// ترجمة درجة الاستعجال للعربية
   static String urgencyLabel(String urgency) {
     switch (urgency) {
       case 'critical':

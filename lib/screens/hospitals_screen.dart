@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
+import '../models/app_user.dart';
 import '../models/donor.dart';
 import '../models/hospital.dart';
 import '../services/blood_matching_service.dart';
@@ -7,7 +8,9 @@ import '../theme/app_theme.dart';
 import '../widgets/damascus_map_widget.dart';
 
 class HospitalsScreen extends StatefulWidget {
-  const HospitalsScreen({super.key});
+  final AppUser currentUser;
+
+  const HospitalsScreen({super.key, required this.currentUser});
 
   @override
   State<HospitalsScreen> createState() => _HospitalsScreenState();
@@ -37,6 +40,77 @@ class _HospitalsScreenState extends State<HospitalsScreen> {
     });
   }
 
+  Future<void> _showAddHospitalDialog() async {
+    final nameCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    String selectedHood = 'المزة';
+
+    final added = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('إضافة مشفى جديد (صلاحية الإدارة)'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(labelText: 'اسم المشفى'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: phoneCtrl,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'رقم الهاتف'),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                value: selectedHood,
+                decoration: const InputDecoration(labelText: 'المنطقة في دمشق'),
+                items: BloodMatchingService.damascusNeighborhoods.keys
+                    .map((n) => DropdownMenuItem(value: n, child: Text(n)))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setDialogState(() => selectedHood = v);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                if (nameCtrl.text.trim().isEmpty) return;
+                final coords =
+                    BloodMatchingService.damascusNeighborhoods[selectedHood]!;
+                await DatabaseHelper.instance.insertHospital(
+                  Hospital(
+                    name: nameCtrl.text.trim(),
+                    neighborhood: selectedHood,
+                    phone: phoneCtrl.text.trim().isEmpty
+                        ? '011-0000000'
+                        : phoneCtrl.text.trim(),
+                    latitude: coords[0],
+                    longitude: coords[1],
+                  ),
+                );
+                if (ctx.mounted) Navigator.of(ctx).pop(true);
+              },
+              child: const Text('إضافة'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (added == true) {
+      await _load();
+    }
+  }
+
   int _nearbyEligibleCount(Hospital h, double radiusKm) {
     return _donors.where((d) {
       if (!d.isAvailable) return false;
@@ -57,6 +131,8 @@ class _HospitalsScreenState extends State<HospitalsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isAdmin = widget.currentUser.isAdmin;
+
     return Scaffold(
       appBar: AppBar(title: const Text('مشافي دمشق والخريطة الجغرافية')),
       body: _loading
@@ -120,8 +196,16 @@ class _HospitalsScreenState extends State<HospitalsScreen> {
                     ),
                   );
                 }),
+                const SizedBox(height: 60),
               ],
             ),
+      floatingActionButton: isAdmin
+          ? FloatingActionButton.extended(
+              onPressed: _showAddHospitalDialog,
+              icon: const Icon(Icons.add_business),
+              label: const Text('إضافة مشفى'),
+            )
+          : null,
     );
   }
 }
