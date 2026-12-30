@@ -120,7 +120,7 @@ class DatabaseHelper {
         longitude: 36.2633,
       ),
       const Hospital(
-        name: 'مشفى الأسد الجامعي',
+        name: 'المستشفى الوطني الجامعي',
         neighborhood: 'المزة - ساحة الأمويين',
         phone: '011-2126100',
         latitude: 33.5112,
@@ -155,7 +155,7 @@ class DatabaseHelper {
         longitude: 36.2775,
       ),
       const Hospital(
-        name: 'مشفى تشرين العسكري',
+        name: 'مشفى دمشق العسكري',
         neighborhood: 'برزة',
         phone: '011-5161000',
         latitude: 33.5562,
