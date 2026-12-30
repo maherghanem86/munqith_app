@@ -160,8 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     fontWeight: FontWeight.bold),
                               ),
                               subtitle: Text(
-                                '${m.donor.neighborhood} • يبعد ${m.distanceKm} كم
-هاتف: ${m.donor.phone}',
+                                '${m.donor.neighborhood} • يبعد ${m.distanceKm} كم\nهاتف: ${m.donor.phone}',
                               ),
                               isThreeLine: true,
                               trailing: FilledButton(

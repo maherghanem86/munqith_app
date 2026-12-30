@@ -97,8 +97,7 @@ class _HospitalsScreenState extends State<HospitalsScreen> {
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       subtitle: Text(
-                        '${h.neighborhood} • هاتف: ${h.phone}
-إحداثيات: ${h.latitude.toStringAsFixed(4)}, ${h.longitude.toStringAsFixed(4)}',
+                        '${h.neighborhood} • هاتف: ${h.phone}\nإحداثيات: ${h.latitude.toStringAsFixed(4)}, ${h.longitude.toStringAsFixed(4)}',
                       ),
                       isThreeLine: true,
                       trailing: Column(
